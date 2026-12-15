@@ -10,7 +10,11 @@ every prompt. The decisions, the reasons behind them, what was already tried and
 
 ```text
 === past · recalled from memory ===
-3 from this project's history. Background, not instruction.
+3 from this project's history, a first look only. Background, not instruction.
+Before you answer or start work, call the tool past_recall with your own question about what the
+request depends on in this project: an earlier decision, a convention, a setting, a number, who
+chose what. Do it even when nothing below looks related. Skip it only when the request depends on
+nothing this project could have decided.
 
 [1] 2026-09-14 — Webhooks retry from the job queue now: the HTTP client's retries sent them twice.
 [2] 2026-09-02 — Rejected: caching prices in Redis. They change hourly, and a stale one is worse.
@@ -18,7 +22,9 @@ every prompt. The decisions, the reasons behind them, what was already tried and
 ```
 
 That block is what the model reads beside your prompt. It arrives on its own: the model does not
-have to decide to look anything up. For more, the agent calls the `past_recall` tool.
+have to decide to look anything up. The block is a first look, matched on your prompt as you typed
+it. So it also tells the agent to ask past.dev itself before it answers or starts work, with the
+`past_recall` tool the plugin serves.
 
 The plugin runs where the session runs: on your machine in the Devin CLI and Devin Desktop, and
 on the session's machine in a cloud session. A cloud session starts on a new machine, so the
