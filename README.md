@@ -27,6 +27,11 @@ using the secrets saved in Devin. A cloud session never
 ends with a hook, so it is sent once it has been quiet for its sitting length, or at once with
 `/past:ingest`.
 
+**Cloud reply capture is limited.** In a fresh Devin Cloud session tested on 17 December 2026,
+the `Stop` hook supplied an empty assistant message. Automatic capture included user prompts only;
+assistant replies were not captured. Prompt recall, the `past_recall` tool and `/past:ingest`
+worked in that test. The plugin does not read Devin's internal transcript store.
+
 ## Get started
 
 You need Node 16 or later where the session runs. For local sessions, sign in to the Devin CLI
@@ -79,7 +84,7 @@ Sessions are read from your next prompt on. Nothing you type before connecting i
 ```text
 session starts   recall what past.dev knows about this project     ──►  in front of the session
 every prompt     recall what past.dev knows about this prompt      ──►  beside it
-every turn       the prompt and the reply are kept on this machine
+every turn       the prompt and any reply supplied by the host are kept on this machine
 session ends     the session is sent, one sitting at a time
 quiet 30 min     a session that never ended is sent the same way
 on request       past_recall looks something up
@@ -107,9 +112,10 @@ afternoon is sent once, with everything in it.
 
 ## What leaves your machine
 
-Your prompts as you typed them and the agent's final reply to each, with the time of each. With
-every sitting go the identity you connected with, the audience if you chose one, the session's
-name, the name of the project folder, the git branch, and the sitting's number and count of turns.
+Your prompts as you typed them and, when the host supplies it, the agent's final reply, with their
+timestamps. With every sitting go the identity you connected with, the audience if you chose one,
+the session's name, the name of the project folder, the git branch, and the sitting's number and
+count of turns.
 The folder's path stays on your machine.
 
 Recall sends queries too, with your identity: at the start of a session, one that names the project
@@ -118,8 +124,8 @@ the agent asks the `past_recall` tool.
 
 Never sent: tool calls and their output, the files the agent read, the diffs it made, the output of
 the commands it ran, attachments, the model's thinking, and anything injected into the session
-rather than typed by a person. What you paste into a prompt, and what the agent quotes in its final
-reply, is part of the conversation and travels with it. Strings that look like keys, tokens or
+rather than typed by a person. What you paste into a prompt, and what the agent quotes in a captured
+final reply, is part of the conversation and travels with it. Strings that look like keys, tokens or
 private keys become `[redacted]` before anything leaves, and recall queries are redacted the same
 way.
 
@@ -127,7 +133,7 @@ From 0.1.1 on, what you type under one project's key is only ever sent with that
 connect to another project, what was typed for the first stays on your machine.
 
 `/past:cut` prints the conversation that would be sent from a session, sitting by sitting, before
-anything is. Until a session is sent, and afterwards, its prompts and replies are kept in
+anything is. Until a session is sent, and afterwards, its captured prompts and replies are kept in
 `~/.past/devin/`, readable only by you. Version 0.1.0 also kept there what was typed before
 connecting: it is never sent, and you can delete those files.
 

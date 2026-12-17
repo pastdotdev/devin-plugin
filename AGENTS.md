@@ -17,7 +17,7 @@ Devin (the CLI, Devin Desktop)
             |
   session starts    start     writes the launcher; starts the sender; recalls the project's brief
   every prompt      prompt    journals the prompt; recalls; returns the block as additionalContext
-  end of a turn     stop      journals the reply (last_assistant_message); starts the sender
+  end of a turn     stop      records the turn's end and any supplied reply; starts the sender
   session ends      end       journals the end; starts the sender
   detached          send      the sender: once a minute, sends what is due of every session
   MCP server        mcp       past_recall over stdio
@@ -56,8 +56,8 @@ plugin's root as a rule that is always on, and this file is for contributors, no
    agent working (`"decision": "block"`), so `stop` must never print. The status skill is where a
    person learns something is wrong, so a failed send is kept in `state.json` (`lastError`) for it.
 2. **Only prose travels.** The journal holds three kinds of entry: the prompt as the person typed
-   it (`UserPromptSubmit.prompt`), the reply (`Stop.last_assistant_message`, the turn's final
-   message) and the end of the session (`SessionEnd`). Tool calls and their output, file contents,
+   it (`UserPromptSubmit.prompt`), the reply (`Stop.last_assistant_message`, which can be empty)
+   and the end of the session (`SessionEnd`). Tool calls and their output, file contents,
    the model's reasoning and injected context never reach it, and past.dev's own block is dropped by
    its header. A prompt that only runs one of the plugin's skills (`/past:…`) is not conversation,
    and neither is its reply. A session whose journal records no prompt is never sent. Nothing is
@@ -69,7 +69,9 @@ plugin's root as a rule that is always on, and this file is for contributors, no
    `prompt_id`. A reply with an id answers the latest prompt only when the ids match, so a second
    Stop of the same turn (a hook that kept the agent working) adds a second reply, and a reply to a
    prompt that was never recorded is left out. Without ids, a reply answers the turn still open.
-   Devin's own session store is not read: Devin does not describe its format.
+   An empty reply entry still marks the turn as finished for quiet-time sending, but adds no
+   assistant text to what is sent. Devin's own session store is not read: Devin does not describe
+   its format.
 4. **A session is sent when it ends, or once it is quiet, and a sitting past.dev holds is sent
    again only once the session is quiet.** One detached sender sends every session; each hook starts
    it when none runs, and it looks once a minute. `dueOf` decides what goes:
@@ -195,6 +197,13 @@ everything else of its own in `~/.past/devin/` and `~/.past/hosts/devin.json`. T
 - **Plugin hooks are best effort.** Devin runs them in local sessions (the CLI and Devin Desktop)
   and in cloud sessions, and a hook that fails is let through. A cloud session never fires
   `SessionEnd`, and its `SessionStart` runs in the background.
+- **Cloud reply capture is limited.** In a live Devin Cloud test on 17 December 2026, every
+  journaled `Stop` reply was empty. A probe of the actual hook payload confirmed that
+  `last_assistant_message` was present as an empty string, alongside `hook_event_name`,
+  `stop_hook_active`, `session_id` and `prompt_id`; no assistant reply text was supplied elsewhere
+  in that payload. Automatic capture therefore included user prompts only. Prompt recall, an
+  actual `past_recall` call and `/past:ingest` worked against the local API fixture. Do not replace
+  the missing reply text by reading Devin's undocumented transcript store.
 - **A cloud prompt arrives in Devin's envelope.** The prompt hook's `prompt` is
   `<received_chat_message from=… git_author_email=… message_id=… sent_at=…>text</received_chat_message>`
   in a cloud session (measured on 12 November 2026). `promptTextOf` takes the text out before it is
@@ -281,9 +290,13 @@ A second local plugin whose hooks append their stdin to a file shows what each h
 
 1. Each hook's input still carries the fields above: a temporary hook that writes its stdin to a
    file shows them.
-2. The reply still reaches the journal: after a turn, the session's journal holds a `reply` entry
-   with the text Devin showed. If it is empty, `last_assistant_message` moved (rule 3).
+2. Check reply capture separately for each host. In the CLI, the session's journal should hold a
+   `reply` entry with the text Devin showed. In the Cloud test above, the host supplied an empty
+   `last_assistant_message`, so the journal's reply was empty too. Inspect the actual hook payload
+   before attributing an empty reply to a parser change (rule 3).
 3. The brief and the prompt's recall still reach the model: a local plugin whose `SessionStart`
    returns `additionalContext` "The first probe word is …" and whose `UserPromptSubmit` returns "The
    second probe word is …", then a prompt that asks the model for every probe word in its context.
-4. `SessionEnd` still fires: after the session closes, its journal ends with an `end` entry.
+4. In local sessions, `SessionEnd` still fires: after the session closes, its journal ends with an
+   `end` entry. Cloud sessions do not supply this event; check `/past:ingest` and quiet-time sending
+   separately there.
