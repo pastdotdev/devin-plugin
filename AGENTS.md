@@ -210,8 +210,8 @@ everything else of its own in `~/.past/devin/` and `~/.past/hosts/devin.json`. T
   drawn from the item, `label` names the session (`Devin · <project> · <branch>`), and `metadata`
   carries `sessionId`, `project` (the folder's name), `gitBranch`, `sitting` and `turns`. The
   folder's path is not sent (rule 15).
-- `POST /api/v1/recall`: **`identity` is required**. Recall stays off until `/past:connect` sets
-  one.
+- `POST /api/v1/recall`: **`identity` is required**. Recall stays off until one is available in
+  the config file or `PAST_IDENTITY`.
 - `audience` on ingest: a slug; absent means the whole project. `connect --audience` checks it with
   `GET /api/v1/audiences/{slug}`.
 - Devin gives every hook `hook_event_name`, `session_id` and `prompt_id` (absent before the first
@@ -223,6 +223,19 @@ everything else of its own in `~/.past/devin/` and `~/.past/hosts/devin.json`. T
   3000.11.234.
 
 If any of these contracts changes, this file changes with it.
+
+## Connecting with Devin Secrets
+
+The setup instructions use Devin Secrets named `PAST_API_KEY` and `PAST_IDENTITY`, then
+`/past:connect` without credential values in chat. Devin binds secrets to commands when needed;
+they are not automatically exported to every hook or MCP process. The connect skill passes quoted
+shell references to the existing command, which saves the private `~/.past/config.json` those
+processes read. `loadConfig` reads environment variables, but `modeConnect` takes positional
+arguments. For self-hosting, the skill also passes `PAST_API_URL` as the third argument. Repeat
+the connect step on each new cloud machine, reusing the saved secrets.
+
+Never ask for an API key in chat, print its value, or put it in a repository file. Audience-only
+changes keep using `connect --audience <slug>` without replacing the saved credentials.
 
 ## Testing
 

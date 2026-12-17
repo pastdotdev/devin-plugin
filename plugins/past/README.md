@@ -4,6 +4,22 @@ Your Devin sessions become memory, each session opens with the project's brief, 
 reaches the model with what past.dev recalls for it. The full guide is the repository's
 [README](https://github.com/pastdotdev/devin-plugin#readme).
 
+## Connect with Devin Secrets
+
+In Devin Cloud, add two Key-value secrets under **Settings → Resources → Secrets**:
+`PAST_API_KEY` for your past.dev project API key and `PAST_IDENTITY` for the email or id to attribute
+memories to. Use Personal scope for your own sessions; use organization scope only for a project
+and identity meant for every member. See [Devin's secrets guide](https://docs.devin.ai/product-guides/secrets).
+
+Start a session and run `/past:connect` with no credential values. The skill binds the stored
+secrets to the connect command using shell variable references and saves `~/.past/config.json`
+(mode `600`) for the hooks and recall tool. Devin does not export secrets to every process.
+Run `/past:status` to check the connection. Repeat `/past:connect` in each new cloud session,
+reusing the saved secrets.
+
+For the CLI or Desktop, set `PAST_API_KEY` and `PAST_IDENTITY` in the terminal that starts Devin,
+then run `/past:connect`. Keep the key out of chat and repository files.
+
 ## Configuration
 
 `~/.past/config.json`, shared with every past.dev plugin on the machine:
