@@ -22,35 +22,55 @@ have to decide to look anything up. For more, the agent calls the `past_recall` 
 
 The plugin runs where the session runs: on your machine in the Devin CLI and Devin Desktop, and
 on the session's machine in a cloud session. A cloud session starts on a new machine, so the
-connection lasts that session: run `/past:connect` at the start of each one. A cloud session never
+connection lasts that session: run `/past:connect` with no key in chat at the start of each one,
+using the secrets saved in Devin. A cloud session never
 ends with a hook, so it is sent once it has been quiet for its sitting length, or at once with
 `/past:ingest`.
 
 ## Get started
 
-You need the Devin CLI or Devin Desktop, signed in (`devin auth login`), and Node 16 or later.
+You need Node 16 or later where the session runs. For local sessions, sign in to the Devin CLI
+or Devin Desktop (`devin auth login`).
 
 1. **Get a project API key.** Sign up at [sso.past.dev/sign-up](https://sso.past.dev/sign-up),
    then open **Build › API keys** in the [console](https://app.past.dev). The key starts with
    `past_sk_`.
 
-2. **Install the plugin.**
+2. **Save the credentials in Devin Secrets.** Open **Settings → Resources → Secrets** and add
+   two Key-value secrets:
+
+   - `PAST_API_KEY`: your past.dev project API key.
+   - `PAST_IDENTITY`: the email or id every memory should be attributed to. Recall needs it too.
+
+   Use Personal scope for credentials tied to your own sessions. Choose organization scope only
+   when every member should use the same project and identity. See
+   [Devin's secrets guide](https://docs.devin.ai/product-guides/secrets).
+
+   For the CLI or Desktop, set these environment variables in the terminal that starts Devin.
+   Keep the key out of chat and repository files.
+
+3. **Install the plugin.** In Devin Cloud, enable the past.dev plugin. For the CLI or Desktop:
 
    ```bash
    devin plugins install pastdotdev/devin-plugin#plugins/past
    ```
 
-3. **Connect it.** Start a session, then:
+4. **Connect it.** Start a session, then run this without credential values:
 
    ```text
-   /past:connect <project-api-key> <identity>
+   /past:connect
    ```
 
-   The identity is the email or id every memory is attributed to. Recall stays off without one. A
-   machine that another past.dev plugin already connected skips this step: every past.dev plugin
-   reads the same `~/.past/config.json`.
+   The skill asks Devin to bind `PAST_API_KEY` and `PAST_IDENTITY` to the connect command. It uses
+   shell variable references, so you do not paste the key into the conversation. The command saves
+   the connection in `~/.past/config.json` (mode `600`) for the hooks and the recall tool: Devin
+   supplies secrets to commands when needed, not to every process automatically.
 
-4. **Check it.** `/past:status` shows the project it talks to, and what it has sent.
+   Repeat `/past:connect` at the start of each cloud session; the saved Devin secrets can be reused,
+   but each session has a fresh machine. A local machine that another past.dev plugin already
+   connected skips this step: every past.dev plugin reads the same `~/.past/config.json`.
+
+5. **Check it.** `/past:status` shows the project it talks to, and what it has sent.
 
 Sessions are read from your next prompt on. Nothing you type before connecting is kept or sent.
 
@@ -118,7 +138,7 @@ plan: see [past.dev/pricing](https://past.dev/pricing).
 
 | | What it does |
 |---|---|
-| `/past:connect <key> <identity> [api-url]` | connect this machine; `--audience <slug>` sets who sees what you send |
+| `/past:connect` | connect this machine using `PAST_API_KEY` and `PAST_IDENTITY` from Devin Secrets or the local environment; `--audience <slug>` sets who sees what you send |
 | `/past:status` | what it is connected to, what it has sent, and the last send that failed |
 | `/past:cut [session]` | print exactly what would be sent from a session, by default the latest one here |
 | `/past:ingest [session]` | send one session now, without waiting for it to end |
@@ -138,7 +158,8 @@ how long a pause starts a new sitting, `sittingKilobytes` (50) is how much conve
 `idleMinutes` (720) is how long a turn that never finished holds its session, and `deny` lists paths whose sessions are never read. `PAST_API_KEY`,
 `PAST_IDENTITY` and `PAST_API_URL` override the file.
 
-For a self-hosted past.dev, pass your deployment's URL as the third argument of `/past:connect`. Use
+For a self-hosted past.dev, also set `PAST_API_URL` to your deployment's URL and tell `/past:connect`
+to use it. The skill passes the URL to the connect command so later hooks use the same deployment. Use
 `https`: over plain `http` to another machine the key travels unencrypted, and the plugin says so.
 
 ## When something looks wrong
