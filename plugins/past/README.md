@@ -20,6 +20,11 @@ reusing the saved secrets.
 For the CLI or Desktop, set `PAST_API_KEY` and `PAST_IDENTITY` in the terminal that starts Devin,
 then run `/past:connect`. Keep the key out of chat and repository files.
 
+**Cloud reply capture is limited.** In a fresh Devin Cloud session tested on 17 December 2026,
+the `Stop` hook supplied an empty assistant message. Automatic capture included user prompts only;
+assistant replies were not captured. Prompt recall, the `past_recall` tool and `/past:ingest`
+worked in that test. The plugin does not read Devin's internal transcript store.
+
 ## Configuration
 
 `~/.past/config.json`, shared with every past.dev plugin on the machine:
@@ -42,7 +47,7 @@ then run `/past:connect`. Keep the key out of chat and repository files.
 
 ## Files
 
-- `~/.past/devin/<session>.jsonl`: one journal per session, prompts and replies, timed.
+- `~/.past/devin/<session>.jsonl`: one journal per session, prompts, available replies and turn timestamps.
 - `~/.past/devin/past.mjs`: the launcher the skills run.
 - `~/.past/state.json`: what was sent, under `hosts.devin`.
 - `~/.past/hosts/devin.json`: when the hooks last ran.
