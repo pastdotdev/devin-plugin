@@ -170,9 +170,11 @@ everything else of its own in `~/.past/devin/` and `~/.past/hosts/devin.json`. T
   `PLUGIN_ROOT` or `CLAUDE_PLUGIN_ROOT` from the environment, then the working folder, then the
   folder the hooks' launcher (`~/.past/devin/past.mjs`) names. It sets `DEVIN_PLUGIN_ROOT` in the environment too, but does not expand that one in
   `mcp.json`: the server then fails to list its tools (measured on 3000.11.234).
-  Keep the fallback shell's variable references unbraced: Devin Cloud validates `${...}` in MCP
-  arguments as plugin placeholders and rejects nested shell parameter defaults (measured on
-  17 December 2026). The separate `${PLUGIN_ROOT}` argument is a supported placeholder.
+  Devin Cloud validates `${...}` in MCP arguments as plugin placeholders and rejects nested
+  shell parameter defaults. It also treats uppercase shell references such as `$HOME` and `$PWD`
+  as required secrets (measured on 17 December 2026). The fallback shell reads environment variables
+  with `printenv`, gets the working folder with `pwd`, and uses lowercase local variables. The
+  separate `${PLUGIN_ROOT}` argument is the only placeholder and is supported by Devin.
 - **The project comes from `DEVIN_PROJECT_DIR`.** Devin sets it to the project's root in every
   hook's environment, and runs the hook in that folder. The input's `cwd` and the hook's own folder
   come after it, and a folder inside the plugin's own is never taken for the project.
